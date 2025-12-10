@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>❄️ 北海道七天六夜之旅 (2026/01) - 極致雪國版</title>
+    
+    <!-- PWA / Mobile App 設定 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#5D8AA8">
+    <meta name="format-detection" content="telephone=no">
+    
+    <!-- Icon 連結 (將由 JS 動態生成並替換) -->
+    <link rel="apple-touch-icon" id="app-icon-ios" href="">
+    <link rel="icon" type="image/png" id="app-icon-fav" href="">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        window.firebaseApp = null;
+        window.db = null;
+        window.auth = null;
+        window.userId = null;
+        window.isAuthReady = false;
+        
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        if (firebaseConfig) {
+            setLogLevel('Silent'); 
+            window.firebaseApp = initializeApp(firebaseConfig);
+            window.db = getFirestore(window.firebaseApp);
+            window.auth = getAuth(window.firebaseApp);
+
+            async function authenticate() {
+                try {
+                    if (initialAuthToken) {
+                        await signInWithCustomToken(window.auth, initialAuthToken);
+                    } else {
+                        await signInAnonymously(window.auth);
+                    }
+                } catch (error) {
+                    console.error("Auth failed:", error);
+                    window.userId = crypto.randomUUID();
+                    window.isAuthReady = true;
+                    if (typeof window.initExpenseTracker === 'function') window.initExpenseTracker();
+                }
+            }
+
+            onAuthStateChanged(window.auth, (user) => {
+                if (user) {
+                    window.userId = user.uid;
+                } else if (!window.userId) {
+                    window.userId = crypto.randomUUID(); 
+                }
+                window.isAuthReady = true;
+                if (typeof window.initExpenseTracker === 'function') window.initExpenseTracker();
+            });
+            authenticate();
+        } else {
+            console.warn("No Firebase Config");
+            window.isAuthReady = true;
+        }
+    </script>
+
+    <style>
+        /* CSS Variables - Winter Snow Theme */
+        :root {
+            --color-primary: #5D8AA8; /* 空軍藍/冰藍 */
+            --color-secondary: #F0F8FF; /* 愛麗絲藍 */
+            --color-accent: #E57373; /* 柔和紅 */
+            --color-text: #2c3e50;
+            --color-card-bg: rgba(255, 255, 255, 0.95);
+            --color-shadow: rgba(93, 138, 168, 0.2);
+            --font-family: 'Inter', 'Noto Sans TC', sans-serif;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--color-secondary);
+            background-image: linear-gradient(to bottom, #E3F2FD 0%, #F0F8FF 100%);
+            margin: 0; padding: 0; line-height: 1.6; color: var(--color-text);
+            padding-bottom: 90px; overflow-x: hidden; position: relative;
+            /* 針對手機優化：防止 iOS safari 點擊時的閃爍 */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 純 CSS 飄雪特效 */
+        .snowflakes { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; }
+        .snowflake { color: #fff; font-size: 1em; font-family: Arial; text-shadow: 0 0 1px #000; position: fixed; top: -10%; z-index: 9999; user-select: none; animation-name: snowflakes-fall, snowflakes-shake; animation-duration: 10s, 3s; animation-timing-function: linear, ease-in-out; animation-iteration-count: infinite, infinite; opacity: 0.6; }
+        @keyframes snowflakes-fall { 0% { top: -10%; } 100% { top: 100%; } }
+        @keyframes snowflakes-shake { 0% { transform: translateX(0px); } 50% { transform: translateX(80px); } 100% { transform: translateX(0px); } }
+        .snowflake:nth-of-type(1) { left: 1%; animation-delay: 0s, 0s; } .snowflake:nth-of-type(2) { left: 10%; animation-delay: 1s, 1s; } .snowflake:nth-of-type(3) { left: 20%; animation-delay: 6s, .5s; } .snowflake:nth-of-type(4) { left: 30%; animation-delay: 4s, 2s; } .snowflake:nth-of-type(5) { left: 40%; animation-delay: 2s, 2s; }
+
+        .container { width: 100%; max-width: 600px; margin: 0 auto; padding: 0 15px; box-sizing: border-box; }
+
+        /* 標題與導航 */
+        header { 
+            background-color: rgba(255, 255, 255, 0.9); 
+            backdrop-filter: blur(5px); 
+            padding: 20px 15px; 
+            /* 考慮 iPhone 瀏海 */
+            padding-top: max(20px, env(safe-area-inset-top));
+            box-shadow: 0 4px 15px rgba(176, 203, 219, 0.4); 
+            position: sticky; top: 0; z-index: 100; 
+            border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; 
+        }
+        header h1 { color: var(--color-primary); font-size: 1.8em; margin: 0; font-weight: 700; text-shadow: 2px 2px 0px #fff; }
+
+        .date-selector-group { margin: 15px 0; display: flex; align-items: center; gap: 10px; background: white; padding: 10px; border-radius: 12px; box-shadow: 0 2px 5px var(--color-shadow); }
+        .date-selector-group input { flex-grow: 1; border: 1px solid #ddd; padding: 5px; border-radius: 6px; }
+
+        .tab-bar { display: flex; justify-content: space-around; margin-bottom: 20px; background: white; padding: 5px; border-radius: 15px; box-shadow: 0 4px 10px var(--color-shadow); }
+        .tab-bar button { flex: 1; padding: 10px; border: none; background: none; color: #999; font-weight: 600; cursor: pointer; transition: all 0.3s; border-radius: 10px; }
+        .tab-bar button.active { background-color: var(--color-primary); color: white; box-shadow: 0 2px 5px rgba(93, 138, 168, 0.4); }
+
+        /* 行程卡片 */
+        .day-card { background-color: var(--color-card-bg); border-radius: 16px; box-shadow: 0 8px 20px rgba(0,0,0,0.06); margin-bottom: 25px; padding: 20px; border: 1px solid rgba(255,255,255,0.8); }
+        .day-title { color: var(--color-primary); font-size: 1.3em; font-weight: 700; border-bottom: 2px dashed #B0C4DE; padding-bottom: 10px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
+
+        /* 天氣優化 */
+        .weather-scroll { display: flex; overflow-x: auto; gap: 10px; padding-bottom: 10px; scrollbar-width: none; }
+        .weather-scroll::-webkit-scrollbar { display: none; }
+        .weather-hour { min-width: 80px; background: linear-gradient(135deg, #e0f7fa 0%, #e1f5fe 100%); color: #0277bd; padding: 10px 5px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.85em; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .weather-hour i { font-size: 2em; margin: 8px 0; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.1)); transition: transform 0.3s; }
+        .weather-hour:hover i { transform: scale(1.1); }
+        .precip-chance { font-size: 0.75em; background: rgba(255,255,255,0.7); padding: 2px 6px; border-radius: 10px; margin-top: 4px; font-weight: bold; color: #555; }
+
+        /* 行程點 */
+        .spot-item { display: flex; margin-bottom: 30px; position: relative; scroll-margin-top: 180px; }
+        .spot-item::before { content: ''; position: absolute; left: 24px; top: 40px; bottom: -30px; width: 2px; background-color: #E0E0E0; z-index: 0; border-left: 2px dashed #ccc; }
+        .spot-item:last-child::before { display: none; }
+        .spot-time { width: 60px; font-weight: 800; color: var(--color-primary); font-size: 1.1em; background: transparent; z-index: 1; padding-right: 5px; margin-top: -5px; }
+        
+        .spot-content { flex: 1; background: white; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #f0f0f0; overflow: hidden; transition: all 0.5s ease; }
+        .spot-content.highlight-flash { background-color: #fff9c4; box-shadow: 0 0 15px rgba(255, 213, 79, 0.6); transform: scale(1.02); }
+
+        /* 景點圖片 */
+        .spot-image-container { width: 100%; height: 150px; overflow: hidden; position: relative; }
+        .spot-image { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s; }
+        .spot-content:hover .spot-image { transform: scale(1.05); }
+        .spot-type-badge { position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,0.9); padding: 4px 10px; border-radius: 20px; font-size: 0.75em; font-weight: bold; color: var(--color-text); box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+
+        .spot-body { padding: 15px; }
+        .spot-header { margin-bottom: 8px; }
+        .spot-name { font-weight: 700; font-size: 1.2em; color: #333; }
+        .spot-intro { font-size: 0.9em; color: #666; margin-bottom: 12px; line-height: 1.5; }
+
+        /* 交通資訊卡 */
+        .transport-card { background-color: #f8fafc; border-left: 4px solid var(--color-primary); padding: 10px; margin-bottom: 12px; border-radius: 4px; font-size: 0.85em; color: #555; display: flex; align-items: center; gap: 10px; }
+        .transport-icon { width: 30px; height: 30px; background: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--color-primary); box-shadow: 0 1px 3px rgba(0,0,0,0.1); flex-shrink: 0; }
+        .transport-details { flex: 1; }
+        .transport-link { color: var(--color-primary); text-decoration: none; font-weight: 600; margin-left: 5px; }
+        .transport-link:hover { text-decoration: underline; }
+
+        .nearby-btn-group { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; border-top: 1px solid #eee; padding-top: 10px; }
+        .nearby-btn { font-size: 0.75em; padding: 6px 12px; border-radius: 20px; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s; border: 1px solid transparent; font-weight: 600; }
+        .nearby-btn.attraction { background-color: #E8F5E9; color: #2E7D32; border-color: #C8E6C9; }
+        .nearby-btn.food { background-color: #FFF3E0; color: #EF6C00; border-color: #FFE0B2; }
+        .nearby-btn:hover { transform: translateY(-2px); box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+
+        /* 花費追蹤 */
+        .expense-day-group { margin-bottom: 15px; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; background: white; }
+        .expense-day-summary { padding: 12px 15px; background: #f9fafb; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+        .expense-day-content { display: none; padding: 15px; background: white; }
+        .expense-day-content.open { display: block; }
+        .expense-row { margin-bottom: 12px; }
+        .expense-row label { display: flex; justify-content: space-between; align-items: center; font-size: 0.9em; color: #444; margin-bottom: 4px; font-weight: 600; }
+        .expense-row label i { color: var(--color-primary); margin-left: 8px; opacity: 0.8; font-size: 1.1em; }
+        .expense-input-group { display: flex; align-items: center; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; transition: border-color 0.2s; }
+        .expense-input-group:focus-within { border-color: var(--color-primary); }
+        .expense-input-group input { width: 100%; border: none; padding: 8px; outline: none; font-size: 1em; }
+        .expense-input-group select { background: #f0f4f8; border: none; border-left: 1px solid #ddd; padding: 0 8px; font-size: 0.85em; color: #555; height: 40px; outline: none; font-weight: 600; }
+        .expense-calc-hint { font-size: 0.75em; color: #e57373; text-align: right; margin-top: 2px; min-height: 1.2em; font-weight: bold; }
+
+        /* 模態框 (Modal) */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(2px); z-index: 1000; display: none; justify-content: center; align-items: center; opacity: 0; transition: opacity 0.3s; }
+        .modal-overlay.active { display: flex; opacity: 1; }
+        .modal-content { background: white; width: 95%; max-width: 550px; max-height: 85vh; border-radius: 20px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.3); display: flex; flex-direction: column; }
+        .modal-header { padding: 15px 20px; background: #f8f9fa; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+        .modal-body { padding: 0; overflow-y: auto; flex: 1; }
+        .place-item { display: flex; padding: 15px; border-bottom: 1px solid #f0f0f0; gap: 15px; cursor: pointer; transition: background 0.2s; }
+        .place-item:hover { background-color: #fcfcfc; }
+        .place-img { width: 80px; height: 80px; border-radius: 8px; object-fit: cover; background: #eee; flex-shrink: 0; }
+        .place-info { flex: 1; }
+        .place-title { font-weight: 700; color: #333; margin-bottom: 4px; display: flex; justify-content: space-between; }
+        .place-desc { font-size: 0.85em; color: #666; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .place-action { margin-top: 8px; font-size: 0.8em; color: var(--color-primary); font-weight: 600; }
+
+        /* 底部導航 */
+        .footer-nav { 
+            position: fixed; bottom: 0; left: 0; right: 0; height: 70px; 
+            background: white; border-top-left-radius: 20px; border-top-right-radius: 20px; 
+            box-shadow: 0 -5px 15px rgba(0,0,0,0.05); z-index: 200; 
+            display: flex; justify-content: space-around; align-items: center; 
+            /* 考慮 iPhone X 底部 */
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        .footer-nav-item { display: flex; flex-direction: column; align-items: center; color: #ccc; font-size: 0.7em; transition: color 0.3s; cursor: pointer; }
+        .footer-nav-item i { font-size: 1.4em; margin-bottom: 3px; }
+        .footer-nav-item.active { color: var(--color-primary); font-weight: 700; }
+
+        /* 匯率顯示 */
+        .rate-display { background: #fff3cd; color: #856404; padding: 15px; border-radius: 12px; text-align: center; margin-bottom: 15px; border: 1px solid #ffeeba; }
+    </style>
+</head>
+<body>
+
+    <div class="snowflakes" aria-hidden="true">
+        <div class="snowflake">❅</div><div class="snowflake">❆</div><div class="snowflake">❅</div><div class="snowflake">❆</div><div class="snowflake">❅</div><div class="snowflake">❆</div>
+    </div>
+
+    <header>
+        <div class="container">
+            <h1>❄️ 北海道冬日之旅</h1>
+            <p class="text-xs text-gray-500 mt-1">Winter Hokkaido Trip 2026</p>
+        </div>
+    </header>
+
+    <main class="container mt-4">
+        
+        <div class="date-selector-group">
+            <label for="departureDate"><i class="fa-regular fa-calendar"></i> 出發日期：</label>
+            <!-- 預設 1/8 -->
+            <input type="date" id="departureDate" value="2026-01-08">
+        </div>
+
+        <div class="tab-bar" id="tab-bar">
+            <button class="active" data-tab="itinerary">行程</button>
+            <button data-tab="expenses">花費</button>
+            <button data-tab="payment">資訊</button>
+        </div>
+
+        <!-- 1. 行程區塊 -->
+        <div class="tab-content active" id="itinerary">
+            <!-- 地圖嵌入區 -->
+            <div id="map-embed-container" class="hidden mb-4 rounded-xl overflow-hidden shadow-lg transition-all border-4 border-white bg-white">
+                <div class="bg-gray-100 p-3 flex justify-between items-center border-b">
+                    <span class="font-bold text-sm text-gray-700 ml-2" id="map-target-name"><i class="fa-solid fa-location-dot text-red-500"></i> 地圖預覽</span>
+                    <button id="close-map-btn" class="bg-red-500 hover:bg-red-600 text-white text-xs px-4 py-2 rounded-full shadow transition flex items-center">
+                        <i class="fa-solid fa-arrow-up mr-1"></i> 關閉並歸位
+                    </button>
+                </div>
+                <iframe id="map-iframe" width="100%" height="300" frameborder="0" style="border:0;" allowfullscreen></iframe>
+            </div>
+
+            <div id="itinerary-output">
+                <!-- JS Rendered -->
+            </div>
+        </div>
+
+        <!-- 2. 花費區塊 -->
+        <div class="tab-content hidden" id="expenses">
+            <div class="note-section bg-white p-4 rounded-2xl shadow-sm">
+                <div class="flex justify-between items-end border-b pb-2 mb-4">
+                    <h3 class="text-lg font-bold text-gray-700">💰 智慧花費帳本</h3>
+                    <div class="text-right">
+                        <span class="text-xs text-gray-500 block">即時匯率</span>
+                        <span class="text-sm font-bold text-green-600" id="current-rate-label">--</span>
+                    </div>
+                </div>
+
+                <div class="mb-4 text-center">
+                    <button onclick="exportToCSV()" class="text-xs bg-green-500 text-white px-3 py-2 rounded-lg shadow hover:bg-green-600 transition">
+                        <i class="fa-solid fa-file-csv"></i> 匯出成 Excel/Google Sheet 格式
+                    </button>
+                    <p class="text-[10px] text-gray-400 mt-1">資料自動儲存於此裝置</p>
+                </div>
+
+                <!-- 機票獨立欄位 -->
+                <div class="mb-4 bg-blue-50 p-3 rounded-xl border border-blue-100">
+                    <label class="block text-sm font-bold text-blue-800 mb-1 flex justify-between">
+                        <span>機票 (總額)</span>
+                        <i class="fa-solid fa-plane-departure text-lg"></i>
+                    </label>
+                    <div class="expense-input-group">
+                        <input type="number" id="exp-val-flight" placeholder="0" oninput="updateExpense('flight')">
+                        <select id="exp-curr-flight" onchange="updateExpense('flight')">
+                            <option value="TWD">TWD</option>
+                            <option value="JPY">JPY</option>
+                        </select>
+                    </div>
+                    <div class="expense-calc-hint" id="exp-conv-flight"></div>
+                </div>
+
+                <!-- 每日花費摺疊區 -->
+                <div id="daily-expenses-container">
+                    <!-- JS 生成 Day 1-7 -->
+                </div>
+
+                <div class="mt-6 p-4 bg-gray-800 text-white rounded-xl flex justify-between items-center shadow-lg sticky bottom-20 z-10">
+                    <span class="font-bold">總預估花費 (TWD)</span>
+                    <span id="total-expenses" class="text-2xl font-black text-yellow-400">0</span>
+                </div>
+                <div class="h-10"></div>
+            </div>
+        </div>
+
+        <!-- 3. 資訊區塊 -->
+        <div class="tab-content hidden" id="payment">
+            <div class="rate-display">
+                <p class="text-sm opacity-80 mb-1">API 即時匯率 (JPY → TWD)</p>
+                <div id="real-time-rate" class="text-3xl font-black">載入中...</div>
+                <div id="rate-timestamp" class="text-xs mt-1 opacity-60">更新時間: --</div>
+                <button onclick="fetchExchangeRate()" class="mt-3 text-xs bg-white text-yellow-700 px-3 py-1 rounded-full border border-yellow-200 shadow-sm">
+                    <i class="fa-solid fa-rotate"></i> 更新
+                </button>
+            </div>
+
+            <div class="note-section bg-white p-4 rounded-2xl shadow-sm mb-4">
+                <h3 class="font-bold text-gray-700 mb-2 border-b pb-2">💳 雪國推薦信用卡</h3>
+                <div class="space-y-3">
+                    <div class="flex items-start gap-3">
+                        <div class="bg-red-100 p-2 rounded-lg text-red-500"><i class="fa-brands fa-cc-jcb text-xl"></i></div>
+                        <div>
+                            <p class="font-bold text-sm">聯邦吉鶴卡</p>
+                            <p class="text-xs text-gray-500">日本 QUICPay 4.5% 回饋，國內 1%。</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3">
+                        <div class="bg-blue-100 p-2 rounded-lg text-blue-500"><i class="fa-brands fa-cc-visa text-xl"></i></div>
+                        <div>
+                            <p class="font-bold text-sm">富邦 J 卡</p>
+                            <p class="text-xs text-gray-500">日本實體消費 3%，登錄活動可更高。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modal 模態框 -->
+    <div class="modal-overlay" id="nearby-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="font-bold text-lg" id="modal-title">探索周邊</h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-list">
+                <!-- JS 注入內容 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部導航 -->
+    <nav class="footer-nav">
+        <div class="footer-nav-item active" onclick="switchTab('itinerary', true)">
+            <i class="fa-solid fa-map-location-dot"></i> <span>行程</span>
+        </div>
+        <div class="footer-nav-item" onclick="switchTab('expenses', true)">
+            <i class="fa-solid fa-calculator"></i> <span>花費</span>
+        </div>
+        <div class="footer-nav-item" onclick="switchTab('payment', true)">
+            <i class="fa-solid fa-yen-sign"></i> <span>資訊</span>
+        </div>
+    </nav>
+    
+    <script src="https://kit.fontawesome.com/a712f5e3e2.js" crossorigin="anonymous"></script>
+
+    <script>
+        // --- 動態生成 App Icon ---
+        (function() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 192;
+            canvas.height = 192;
+            const ctx = canvas.getContext('2d');
+
+            // 繪製背景 (冰藍色)
+            ctx.fillStyle = '#5D8AA8';
+            ctx.beginPath();
+            ctx.roundRect(0, 0, 192, 192, 40); // 圓角
+            ctx.fill();
+
+            // 繪製雪花文字 (簡單但有效)
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '120px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('❄️', 96, 106); // 微調位置
+
+            const dataUrl = canvas.toDataURL('image/png');
+            document.getElementById('app-icon-ios').href = dataUrl;
+            document.getElementById('app-icon-fav').href = dataUrl;
+        })();
+
+        // --- 核心變數 ---
+        let currentRate = 0.22; 
+        let lastScrollSpotId = null; 
+
+        // 擴充後的景點資料 - 更新 Day 2
+        const tripData = [
+            { 
+                day: 1, loc: "札幌", 
+                spots: [
+                    { 
+                        name: "新千歲 → 札幌", 
+                        time: "14:00", 
+                        type: "travel",
+                        img: "https://placehold.co/600x300/87CEEB/fff?text=Chitose+Airport",
+                        intro: "抵達北海道的門戶。出關後可先在機場內簡單用餐或逛逛，接著搭乘 JR 快速 Airport 號前往札幌市區。這段車程約 40 分鐘，沿途可欣賞雪景。",
+                        transport: { mode: "火車 (JR 快速 Airport)", time: "約 40 分鐘", detail: "機場 B1 層搭乘，班次密集。", link: "https://www.google.com/maps/dir/New+Chitose+Airport/Sapporo+Station" },
+                        nearby: { 
+                            attractions: [
+                                { name: "新千歲空港溫泉", desc: "機場內的溫泉放鬆。", img: "https://placehold.co/100x100/F08080/fff?text=Onsen" },
+                                { name: "札幌車站 JR塔", desc: "T38展望台看夜景。", img: "https://placehold.co/100x100/000080/fff?text=JR_Tower" }
+                            ], 
+                            food: [
+                                { name: "根室花丸", desc: "札幌車站必吃迴轉壽司。", img: "https://placehold.co/100x100/FF6347/fff?text=Sushi" },
+                                { name: "KINOTOYA", desc: "機場必買起司塔。", img: "https://placehold.co/100x100/FFD700/fff?text=Cheese" }
+                            ] 
+                        }
+                    },
+                    { 
+                        name: "大通公園/電視塔", 
+                        time: "16:30", 
+                        type: "travel", 
+                        img: "https://placehold.co/600x300/FF0000/fff?text=Odori+Park",
+                        intro: "札幌市中心最著名的地標，冬季會有璀璨的燈飾節（White Illumination）。登上電視塔展望台，可以俯瞰整個公園與札幌市區的浪漫夜景。",
+                        transport: { mode: "地鐵/步行", time: "約 10 分鐘", detail: "從札幌車站步行約 10-15 分鐘，或搭地鐵南北線至大通站。", link: "https://www.google.com/maps/dir/Sapporo+Station/Odori+Park" },
+                        nearby: {
+                            attractions: [
+                                { name: "札幌電視塔", desc: "俯瞰大通公園雪景。", img: "https://placehold.co/100x100/FF0000/fff?text=TVTower" },
+                                { name: "札幌市鐘樓", desc: "歷史悠久的木造建築。", img: "https://placehold.co/100x100/8B4513/fff?text=ClockTower" }
+                            ],
+                            food: [
+                                { name: "Parfaiteria PaL", desc: "夜間聖代專賣店。", img: "https://placehold.co/100x100/FF69B4/fff?text=Parfait" },
+                                { name: "Saera", desc: "帝王蟹三明治。", img: "https://placehold.co/100x100/FFA07A/fff?text=Sandwich" }
+                            ]
+                        }
+                    },
+                    { 
+                        name: "狸小路晚餐", 
+                        time: "18:30", 
+                        type: "food", 
+                        img: "https://placehold.co/600x300/D2691E/fff?text=Tanukikoji",
+                        intro: "北海道最古老的商店街之一，有頂棚遮蔽，下雪也不怕。這裡聚集了無數藥妝店、伴手禮店以及美食餐廳，是晚餐和採購的最佳地點。",
+                        transport: { mode: "步行", time: "約 5 分鐘", detail: "從大通公園步行約 5 分鐘即可抵達。", link: "https://www.google.com/maps/dir/Odori+Park/Tanukikoji+Shopping+Street" },
+                        nearby: {
+                            attractions: [
+                                { name: "唐吉訶德", desc: "24小時購物殿堂。", img: "https://placehold.co/100x100/FFFF00/333?text=Donki" },
+                                { name: "薄野霓虹燈", desc: "Nikka 大叔看板拍照。", img: "https://placehold.co/100x100/0000FF/fff?text=Susukino" }
+                            ],
+                            food: [
+                                { name: "湯咖哩 Garaku", desc: "排隊名店，湯頭濃郁。", img: "https://placehold.co/100x100/D2691E/fff?text=Garaku" },
+                                { name: "成吉思汗 Daruma", desc: "炭烤羊肉老店。", img: "https://placehold.co/100x100/800000/fff?text=Daruma" },
+                                { name: "信玄拉麵", desc: "超人氣味噌拉麵。", img: "https://placehold.co/100x100/DAA520/fff?text=Ramen" }
+                            ]
+                        }
+                    }
+                ]
+            },
+            { 
+                day: 2, loc: "旭川一日遊", 
+                spots: [
+                    { 
+                        name: "拉麵村 & AEON Mall", 
+                        time: "11:00", 
+                        type: "food", 
+                        img: "https://placehold.co/600x300/FFA500/fff?text=Asahikawa+Ramen",
+                        intro: "搭乘 JR 特急抵達旭川後，先到「旭川拉麵村」品嚐最道地的醬油拉麵！這裡集合了青葉、梅光軒等8家人氣名店。接著可前往站前的 AEON Mall，這裡溫暖舒適，有無印良品、UNIQLO 和大型超市，非常好逛。",
+                        transport: { mode: "JR 特急 + 巴士", time: "約 1.5 小時 + 15 分", detail: "札幌搭 JR 至旭川站 (1.5hr)，轉搭巴士/計程車至拉麵村 (15min)。", link: "https://www.google.com/maps/dir/Asahikawa+Station/Asahikawa+Ramen+Village" },
+                        nearby: { 
+                            attractions: [
+                                { name: "AEON Mall 旭川站前", desc: "站前超大購物中心。", img: "https://placehold.co/100x100/A0522D/fff?text=AEON" },
+                                { name: "平和通買物公園", desc: "日本最早的行人徒步區。", img: "https://placehold.co/100x100/708090/fff?text=Street" }
+                            ], 
+                            food: [
+                                { name: "梅光軒", desc: "米其林推薦拉麵。", img: "https://placehold.co/100x100/8B0000/fff?text=Ramen" },
+                                { name: "青葉拉麵", desc: "昭和老店滋味。", img: "https://placehold.co/100x100/228B22/fff?text=Aoba" },
+                                { name: "山頭火", desc: "鹽味拉麵名店。", img: "https://placehold.co/100x100/CD5C5C/fff?text=Santouka" }
+                            ] 
+                        }
+                    },
+                    { 
+                        name: "雪之美術館 / 上野 Farm", 
+                        time: "14:00", 
+                        type: "travel", 
+                        img: "https://placehold.co/600x300/87CEEB/fff?text=Snow+Museum",
+                        intro: "下午行程三選一：1.【雪之美術館】(需確認開放狀況) 絕美的歐式冰宮建築，拍照超仙。2.【上野 Farm】冬季開放區域，感受被白雪覆蓋的英式花園與精靈小屋。3.【常磐公園】市區內的寧靜綠洲，湖畔雪景與三浦綾子紀念館充滿文藝氣息。",
+                        transport: { mode: "巴士/計程車", time: "約 20-30 分鐘", detail: "從旭川市區搭乘道北巴士或計程車前往各景點。", link: "https://www.google.com/maps/search/Asahikawa+Sightseeing" },
+                        nearby: { 
+                            attractions: [
+                                { name: "雪之美術館", desc: "夢幻冰雪建築。", img: "https://placehold.co/100x100/ADD8E6/fff?text=Snow" },
+                                { name: "上野 Farm", desc: "冬季花園散策。", img: "https://placehold.co/100x100/228B22/fff?text=Garden" },
+                                { name: "常磐公園", desc: "湖畔雪景散步。", img: "https://placehold.co/100x100/DEB887/fff?text=Park" }
+                            ], 
+                            food: [
+                                { name: "The Sun 藏人", desc: "知名甜點伴手禮店。", img: "https://placehold.co/100x100/8B4513/fff?text=Sweets" },
+                                { name: "Art Village Cafe", desc: "美術館周邊咖啡。", img: "https://placehold.co/100x100/6F4E37/fff?text=Cafe" }
+                            ] 
+                        }
+                    },
+                    { 
+                        name: "成吉思汗 大黑屋", 
+                        time: "17:30", 
+                        type: "food", 
+                        img: "https://placehold.co/600x300/8B0000/fff?text=Daikokuya",
+                        intro: "旭川排名第一的必吃美食！這裡的烤羊肉鮮嫩多汁，完全沒有腥味，搭配店家獨門醬汁一絕。人氣非常高，建議提早前往排隊。吃飽後搭乘 JR 特急返回札幌。",
+                        transport: { mode: "步行", time: "約 10 分鐘", detail: "從旭川車站步行約 10-15 分鐘即可抵達。", link: "https://www.google.com/maps/dir/Asahikawa+Station/Genghis+Khan+Daikokuya" },
+                        nearby: { 
+                            attractions: [
+                                { name: "旭川車站夜景", desc: "河畔燈光倒影。", img: "https://placehold.co/100x100/000080/fff?text=NightView" }
+                            ], 
+                            food: [
+                                { name: "蜂屋拉麵", desc: "焦蔥豬油湯頭。", img: "https://placehold.co/100x100/000000/fff?text=Hachiya" },
+                                { name: "自由軒", desc: "孤獨的美食家推薦。", img: "https://placehold.co/100x100/A52A2A/fff?text=Jiyuken" }
+                            ] 
+                        }
+                    }
+                ]
+            },
+            { 
+                day: 3, loc: "小樽一日遊", 
+                spots: [
+                    { 
+                        name: "小樽運河", 
+                        time: "10:30", 
+                        type: "travel", 
+                        img: "https://placehold.co/600x300/4682B4/fff?text=Otaru+Canal",
+                        intro: "小樽最經典的場景。昔日的倉庫群倒映在運河上，冬季白雪覆蓋，傍晚煤氣燈亮起時更是浪漫無比。",
+                        transport: { mode: "JR + 步行", time: "約 45 分鐘", detail: "札幌搭 JR 快速 Airport 至小樽站 (35min)，步行 10 分鐘至運河。", link: "https://www.google.com/maps/dir/Sapporo+Station/Otaru+Canal" },
+                        nearby: { 
+                            attractions: [
+                                { name: "小樽藝術村", desc: "彩繪玻璃美術館。", img: "https://placehold.co/100x100/4682B4/fff?text=Art" },
+                                { name: "出拔小路", desc: "運河旁的復古美食街。", img: "https://placehold.co/100x100/8B4513/fff?text=Yataimura" }
+                            ], 
+                            food: [
+                                { name: "小樽倉庫No.1", desc: "運河旁的德國啤酒餐廳。", img: "https://placehold.co/100x100/DAA520/fff?text=Beer" },
+                                { name: "政壽司", desc: "小樽壽司通名店。", img: "https://placehold.co/100x100/FA8072/fff?text=Sushi" },
+                                { name: "若雞時代", desc: "炸半雞定食。", img: "https://placehold.co/100x100/FFA500/fff?text=Chicken" }
+                            ] 
+                        }
+                    },
+                    { 
+                        name: "堺町通散策", 
+                        time: "13:00", 
+                        type: "gift", 
+                        img: "https://placehold.co/600x300/8B4513/fff?text=Sakaimachi",
+                        intro: "一條充滿懷舊風情的商店街，兩旁保留了許多石造倉庫建築。這裡是甜點控的天堂，LeTAO、北菓樓、六花亭都在這裡！還有精緻的玻璃工藝品。",
+                        transport: { mode: "步行", time: "約 5 分鐘", detail: "從運河過馬路即可抵達堺町通商店街。", link: "https://www.google.com/maps/dir/Otaru+Canal/Sakaimachi+Hondori+Street" },
+                        nearby: { 
+                            attractions: [
+                                { name: "小樽音樂盒堂", desc: "門口有蒸氣鐘。", img: "https://placehold.co/100x100/8B4513/fff?text=MusicBox" },
+                                { name: "北一硝子", desc: "精緻玻璃工藝。", img: "https://placehold.co/100x100/ADD8E6/fff?text=Glass" }
+                            ], 
+                            food: [
+                                { name: "LeTAO 本店", desc: "雙層起司蛋糕必吃。", img: "https://placehold.co/100x100/F0E68C/333?text=LeTAO" },
+                                { name: "北菓樓", desc: "夢不思議泡芙。", img: "https://placehold.co/100x100/FFDAB9/333?text=Puff" },
+                                { name: "六花亭", desc: "奶油蘭姆葡萄夾心餅。", img: "https://placehold.co/100x100/DC143C/fff?text=Rokkatei" }
+                            ] 
+                        }
+                    },
+                    { 
+                        name: "天狗山 (選擇性)", 
+                        time: "17:00", 
+                        type: "travel", 
+                        img: "https://placehold.co/600x300/000000/fff?text=Tenguyama",
+                        intro: "電影《情書》的拍攝地，是北海道三大夜景之一。搭乘纜車上山，可以俯瞰整個小樽港灣和市區的璀璨燈火。",
+                        transport: { mode: "巴士", time: "約 20 分鐘", detail: "從小樽運河或車站搭乘 9 號公車至天狗山纜車站。", link: "https://www.google.com/maps/dir/Otaru+Canal/Tenguyama+Ropeway" },
+                        nearby: {
+                            attractions: [
+                                { name: "天狗山神社", desc: "摸長鼻子祈福。", img: "https://placehold.co/100x100/B22222/fff?text=Shrine" },
+                                { name: "滑雪資料館", desc: "展示滑雪歷史。", img: "https://placehold.co/100x100/708090/fff?text=SkiMuseum" }
+                            ],
+                            food: [
+                                { name: "TENGUU CAFE", desc: "擁有絕佳夜景的咖啡廳。", img: "https://placehold.co/100x100/000000/fff?text=Cafe" }
+                            ]
+                        }
+                    }
+                ]
+            },
+            { 
+                day: 4, loc: "洞爺湖", 
+                spots: [
+                    { 
+                        name: "洞爺湖溫泉", 
+                        time: "11:00", 
+                        type: "travel", 
+                        img: "https://placehold.co/600x300/87CEEB/fff?text=Lake+Toya",
+                        intro: "不凍湖洞爺湖，冬季景色如畫，湖中島嶼若隱若現。溫泉街就在湖畔，可以一邊泡足湯一邊欣賞湖光山色。",
+                        transport: { mode: "JR + 巴士", time: "約 2.5 小時", detail: "札幌搭 JR 特急至洞爺站 (2hr)，轉搭道南巴士至洞爺湖溫泉 (20min)。", link: "https://www.google.com/maps/dir/Sapporo+Station/Lake+Toya+Onsen" },
+                        nearby: { 
+                            attractions: [
+                                { name: "洞爺湖畔", desc: "冬季湖景如仙境。", img: "https://placehold.co/100x100/87CEEB/fff?text=Lake" },
+                                { name: "足湯", desc: "湖畔免費足湯。", img: "https://placehold.co/100x100/DEB887/fff?text=Footbath" }
+                            ], 
+                            food: [
+                                { name: "望羊蹄", desc: "老牌漢堡排餐廳。", img: "https://placehold.co/100x100/A52A2A/fff?text=Boyotei" },
+                                { name: "岡田屋", desc: "白色紅豆湯。", img: "https://placehold.co/100x100/FFFAF0/333?text=Okada" }
+                            ] 
+                        }
+                    },
+                    { 
+                        name: "有珠山/昭和新山", 
+                        time: "14:00", 
+                        type: "travel", 
+                        img: "https://placehold.co/600x300/B22222/fff?text=Showa+Shinzan",
+                        intro: "搭乘有珠山纜車可登高望遠，將洞爺湖和昭和新山盡收眼底。昭和新山是一座還在冒煙的紅色活火山，景色非常特別。",
+                        transport: { mode: "巴士/計程車", time: "約 15 分鐘", detail: "從洞爺湖溫泉搭乘巴士或計程車前往昭和新山纜車站。", link: "https://www.google.com/maps/dir/Lake+Toya+Onsen/Showa+Shinzan" },
+                        nearby: { 
+                            attractions: [
+                                { name: "有珠山纜車", desc: "俯瞰火山口和洞爺湖。", img: "https://placehold.co/100x100/228B22/fff?text=Ropeway" },
+                                { name: "昭和新山", desc: "冒著煙的紅褐色火山。", img: "https://placehold.co/100x100/B22222/fff?text=Showa" },
+                                { name: "熊牧場", desc: "餵食棕熊體驗。", img: "https://placehold.co/100x100/8B4513/fff?text=Bear" }
+                            ], 
+                            food: [
+                                { name: "噴火亭", desc: "火山拉麵。", img: "https://placehold.co/100x100/FF4500/fff?text=Ramen" }
+                            ] 
+                        }
+                    }
+                ]
+            },
+            { 
+                day: 5, loc: "登別溫泉", 
+                spots: [
+                    { 
+                        name: "地獄谷散策", 
+                        time: "14:00", 
+                        type: "travel", 
+                        img: "https://placehold.co/600x300/FF4500/fff?text=Jigokudani",
+                        intro: "登別溫泉的源頭，直徑約 450 公尺的火山口遺跡。大地寸草不生，噴出陣陣白煙和硫磺味，宛如地獄般的景象，雪景更是壯觀。",
+                        transport: { mode: "JR + 巴士", time: "約 1.5 小時", detail: "札幌搭 JR 特急至登別站 (1hr)，轉搭巴士至登別溫泉 (15min)。", link: "https://www.google.com/maps/dir/Sapporo+Station/Noboribetsu+Jigokudani" },
+                        nearby: { 
+                            attractions: [
+                                { name: "登別地獄谷", desc: "壯觀的火山地貌。", img: "https://placehold.co/100x100/FF4500/fff?text=HellValley" },
+                                { name: "大湯沼", desc: "巨大的硫磺泉沼澤。", img: "https://placehold.co/100x100/2E8B57/fff?text=Oyunuma" },
+                                { name: "天然足湯", desc: "森林中的溪流足湯。", img: "https://placehold.co/100x100/8FBC8F/fff?text=Footbath" }
+                            ], 
+                            food: [
+                                { name: "溫泉市場", desc: "閻魔炒麵和海鮮。", img: "https://placehold.co/100x100/FFA500/fff?text=Market" },
+                                { name: "Sugi 養蜂園", desc: "蜂蜜霜淇淋。", img: "https://placehold.co/100x100/FFD700/333?text=Honey" }
+                            ] 
+                        }
+                    },
+                    { 
+                        name: "溫泉晚餐/住宿", 
+                        time: "18:00", 
+                        type: "food", 
+                        img: "https://placehold.co/600x300/4682B4/fff?text=Onsen+Dinner",
+                        intro: "入住登別的溫泉旅館，享受高品質的硫磺泉。晚餐通常是豐盛的自助餐或會席料理。晚上還可以去溫泉街逛逛，看閻魔堂的變臉秀。",
+                        transport: { mode: "步行", time: "約 10 分鐘", detail: "地獄谷就在溫泉街尾端，步行即可回旅館。", link: "https://www.google.com/maps/dir/Noboribetsu+Jigokudani/Noboribetsu+Onsen" },
+                        nearby: { 
+                            attractions: [
+                                { name: "閻魔堂", desc: "定時變臉審判秀。", img: "https://placehold.co/100x100/800000/fff?text=Enma" },
+                                { name: "第一瀧本館", desc: "超大浴場。", img: "https://placehold.co/100x100/4682B4/fff?text=Onsen" }
+                            ], 
+                            food: [
+                                { name: "味之大王", desc: "登別地獄拉麵。", img: "https://placehold.co/100x100/DC143C/fff?text=Ramen" }
+                            ] 
+                        }
+                    }
+                ]
+            },
+            { 
+                day: 6, loc: "札幌自由日", 
+                spots: [
+                    { 
+                        name: "自由選擇 A/B/C", 
+                        time: "10:00", 
+                        type: "gift", 
+                        img: "https://placehold.co/600x300/FF69B4/fff?text=Free+Choice",
+                        intro: "今天可以自由安排！推薦去 Rera Outlet 撿便宜，或是去圓山動物園看更多動物，也可以去白色戀人公園拍美照。或是留在市區大採購。",
+                        transport: { mode: "依選擇而定", time: "--", detail: "各景點交通方式不同，請參考 Google Maps。", link: "https://www.google.com/maps/search/Sapporo+Sightseeing" },
+                        nearby: { 
+                            attractions: [
+                                { name: "Rera Outlet", desc: "機場附近的 Outlet。", img: "https://placehold.co/100x100/800080/fff?text=Outlet" },
+                                { name: "圓山動物園", desc: "離市區最近的動物園。", img: "https://placehold.co/100x100/006400/fff?text=Zoo" },
+                                { name: "白色戀人公園", desc: "歐風觀光工廠。", img: "https://placehold.co/100x100/FF69B4/fff?text=Shiroi" }
+                            ], 
+                            food: [
+                                { name: "六花亭 圓山店", desc: "現烤判官餅。", img: "https://placehold.co/100x100/C71585/fff?text=Sweets" },
+                                { name: "札幌車站 ESTA", desc: "拉麵共和國。", img: "https://placehold.co/100x100/FF8C00/fff?text=Ramen" }
+                            ] 
+                        }
+                    },
+                    { 
+                        name: "市區購物/晚餐", 
+                        time: "16:00", 
+                        type: "food", 
+                        img: "https://placehold.co/600x300/FFA500/fff?text=Sapporo+Shopping",
+                        intro: "回到札幌市區進行最後衝刺。大丸百貨、ESTA、PARCO 都在車站附近。晚餐可以選擇奢華的海鮮吃到飽或螃蟹料理。",
+                        transport: { mode: "地鐵/步行", time: "--", detail: "回到札幌車站周邊。", link: "https://www.google.com/maps/search/Sapporo+Station+Shopping" },
+                        nearby: { 
+                            attractions: [
+                                { name: "PARCO", desc: "流行服飾。", img: "https://placehold.co/100x100/000000/fff?text=PARCO" },
+                                { name: "Bic Camera", desc: "電器採購。", img: "https://placehold.co/100x100/FF0000/fff?text=Bic" }
+                            ], 
+                            food: [
+                                { name: "難陀 NANDA", desc: "海鮮吃到飽。", img: "https://placehold.co/100x100/FF4500/fff?text=Seafood" },
+                                { name: "冰雪之門", desc: "螃蟹料理專門店。", img: "https://placehold.co/100x100/DC143C/fff?text=Crab" }
+                            ] 
+                        }
+                    }
+                ]
+            },
+            { 
+                day: 7, loc: "回程", 
+                spots: [
+                    { 
+                        name: "新千歲機場", 
+                        time: "10:00", 
+                        type: "travel", 
+                        img: "https://placehold.co/600x300/4169E1/fff?text=New+Chitose+Airport",
+                        intro: "新千歲機場本身就是個大景點！有哆啦A夢樂園、拉麵道場、市電通食堂街，還有買不完的伴手禮。建議提早 3-4 小時到機場逛逛。",
+                        transport: { mode: "JR 快速 Airport", time: "約 40 分鐘", detail: "從札幌車站搭乘 JR 快速 Airport 號直達機場。", link: "https://www.google.com/maps/dir/Sapporo+Station/New+Chitose+Airport" },
+                        nearby: { 
+                            attractions: [
+                                { name: "展望台", desc: "看飛機起降。", img: "https://placehold.co/100x100/4169E1/fff?text=View" },
+                                { name: "寶可夢商店", desc: "機長皮卡丘。", img: "https://placehold.co/100x100/FFD700/333?text=Pokemon" }
+                            ], 
+                            food: [
+                                { name: "Calbee+", desc: "現炸薯條。", img: "https://placehold.co/100x100/FF0000/fff?text=Fries" },
+                                { name: "美瑛選果", desc: "秒殺玉米麵包。", img: "https://placehold.co/100x100/F0E68C/333?text=Corn" }
+                            ] 
+                        }
+                    }
+                ]
+            }
+        ];
+
+        // 費用欄位定義 (每日) - 修改為圖示在後
+        const dailyFields = [
+            { id: 'accom', icon: 'fa-bed', label: '住宿' },
+            { id: 'trans', icon: 'fa-bus', label: '交通' },
+            { id: 'bf', icon: 'fa-coffee', label: '早餐' },
+            { id: 'lunch', icon: 'fa-burger', label: '午餐' },
+            { id: 'dinner', icon: 'fa-utensils', label: '晚餐' },
+            { id: 'act', icon: 'fa-ticket', label: '行程' },
+            { id: 'other', icon: 'fa-bag-shopping', label: '其他' }
+        ];
+
+        // --- 1. 匯率 API ---
+        async function fetchExchangeRate() {
+            const display = document.getElementById('real-time-rate');
+            const smallDisplay = document.getElementById('current-rate-label');
+            const timeDisplay = document.getElementById('rate-timestamp');
+            
+            try {
+                const response = await fetch('https://api.exchangerate-api.com/v4/latest/JPY');
+                const data = await response.json();
+                const jpyToTwd = data.rates.TWD;
+                currentRate = jpyToTwd;
+
+                const rateText = `1 JPY = ${jpyToTwd.toFixed(4)} TWD`;
+                display.innerHTML = `<span class="text-green-600">${rateText}</span>`;
+                smallDisplay.textContent = rateText;
+                
+                const now = new Date();
+                timeDisplay.textContent = `更新時間: ${now.toLocaleTimeString()}`;
+                
+                window.updateTotalExpenses(); 
+            } catch (e) {
+                console.error("Rate Error", e);
+                display.innerHTML = "0.2200 (預設)";
+                smallDisplay.textContent = "0.22 (預設)";
+                currentRate = 0.22;
+            }
+        }
+
+        // --- 2. 天氣生成器 (動態日期 + 彩色圖示) ---
+        function getWeatherHtml(dateObj) {
+            const seed = dateObj.getFullYear() * 10000 + (dateObj.getMonth() + 1) * 100 + dateObj.getDate();
+            const random = (seed) => {
+                var x = Math.sin(seed++) * 10000;
+                return x - Math.floor(x);
+            }
+
+            const baseTemp = Math.floor(random(seed) * 10) - 10; // -10 ~ 0
+            
+            const hours = [];
+            const timePoints = ["09:00", "12:00", "15:00", "18:00", "21:00"];
+            
+            timePoints.forEach((t, i) => {
+                const r = random(seed + i + 1);
+                let iconClass = "fa-snowflake text-blue-300";
+                let precip = Math.floor(r * 100) + "%";
+                let tempOffset = 0;
+
+                if (r > 0.8) { iconClass = "fa-sun text-yellow-400"; precip = "0%"; tempOffset = 2; }
+                else if (r > 0.6) { iconClass = "fa-cloud-sun text-orange-300"; precip = "20%"; tempOffset = 1; }
+                else if (r > 0.4) { iconClass = "fa-cloud text-gray-400"; precip = "40%"; tempOffset = 0; }
+                else { iconClass = "fa-snowflake text-blue-300"; precip = Math.floor(60 + r * 40) + "%"; tempOffset = -2; }
+                
+                if (i === 1) tempOffset += 2;
+                if (i === 4) tempOffset -= 2;
+
+                hours.push({ t: t, i: iconClass, p: precip, temp: baseTemp + tempOffset });
+            });
+            
+            return `
+            <div class="weather-scroll">
+                ${hours.map(h => `
+                    <div class="weather-hour">
+                        <span>${h.t}</span>
+                        <i class="fa-solid ${h.i}"></i>
+                        <span class="font-bold mt-1">${h.temp}°</span>
+                        <span class="precip-chance"><i class="fa-solid fa-umbrella text-[10px]"></i> ${h.p}</span>
+                    </div>
+                `).join('')}
+            </div>`;
+        }
+
+        // --- 3. 渲染行程 ---
+        function renderItinerary() {
+            const container = document.getElementById('itinerary-output');
+            const dateInput = document.getElementById('departureDate');
+            const startDate = new Date(dateInput.value);
+
+            let html = '';
+            
+            tripData.forEach((dayData, index) => {
+                const currentDate = new Date(startDate);
+                currentDate.setDate(startDate.getDate() + index);
+                const dateStr = currentDate.toLocaleDateString('zh-TW', {month:'numeric', day:'numeric'});
+                
+                html += `
+                <div class="day-card">
+                    <div class="day-title">
+                        <span>Day ${dayData.day} <small class="text-gray-500 text-sm ml-2">${dateStr} ${dayData.loc}</small></span>
+                    </div>
+                    ${getWeatherHtml(currentDate)}
+                    <div class="mt-4">
+                        ${dayData.spots.map((spot, spotIndex) => `
+                            <div class="spot-item" id="spot-item-${index}-${spotIndex}">
+                                <div class="spot-time">${spot.time}</div>
+                                <div class="spot-content">
+                                    <div class="spot-image-container">
+                                        <img src="${spot.img}" class="spot-image" alt="${spot.name}">
+                                        <div class="spot-type-badge">${spot.type === 'travel' ? '景點' : '美食/購物'}</div>
+                                    </div>
+                                    <div class="spot-body">
+                                        <div class="spot-header">
+                                            <div class="spot-name">${spot.name}</div>
+                                        </div>
+                                        <div class="spot-intro">${spot.intro}</div>
+                                        
+                                        <!-- 交通接駁卡 -->
+                                        <div class="transport-card">
+                                            <div class="transport-icon"><i class="fa-solid fa-arrow-right-arrow-left"></i></div>
+                                            <div class="transport-details">
+                                                <div><strong>交通方式：</strong> ${spot.transport.mode} (${spot.transport.time})</div>
+                                                <div class="text-xs text-gray-500">${spot.transport.detail}</div>
+                                                <a href="${spot.transport.link}" target="_blank" class="transport-link"><i class="fa-solid fa-map"></i> 查看路線</a>
+                                            </div>
+                                        </div>
+
+                                        <div class="nearby-btn-group">
+                                            <button class="nearby-btn attraction" onclick="openNearbyModal('${spot.name}', 'attraction', ${index}, '${spot.name}', 'spot-item-${index}-${spotIndex}')">
+                                                <i class="fa-solid fa-camera"></i> 附近景點
+                                            </button>
+                                            <button class="nearby-btn food" onclick="openNearbyModal('${spot.name}', 'food', ${index}, '${spot.name}', 'spot-item-${index}-${spotIndex}')">
+                                                <i class="fa-solid fa-utensils"></i> 附近美食
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        // --- 4. 附近 Modal ---
+        window.openNearbyModal = function(spotName, type, dayIndex, originalName, sourceId) {
+            lastScrollSpotId = sourceId; // 記錄來源 ID
+            
+            const modal = document.getElementById('nearby-modal');
+            const title = document.getElementById('modal-title');
+            const list = document.getElementById('modal-list');
+            
+            title.innerHTML = `${type === 'food' ? '附近美食' : '附近景點'} <span class="text-sm font-normal text-gray-500">@ ${spotName}</span>`;
+            
+            let items = [];
+            const daySpots = tripData[dayIndex]?.spots || [];
+            const targetSpot = daySpots.find(s => s.name === originalName);
+            
+            if (targetSpot && targetSpot.nearby) {
+                items = type === 'food' ? targetSpot.nearby.food : targetSpot.nearby.attractions;
+            }
+
+            if (!items || items.length === 0) items = [{name: "搜尋 Google Maps", desc: "點擊搜尋周邊", img: ""}];
+
+            list.innerHTML = items.map(item => `
+                <div class="place-item" onclick="embedMap('${item.name === '搜尋 Google Maps' ? spotName + ' ' + (type==='food'?'餐廳':'景點') : item.name}')">
+                    <img src="${item.img || 'https://placehold.co/80x80/eee/999?text=Map'}" class="place-img" alt="${item.name}">
+                    <div class="place-info">
+                        <div class="place-title">
+                            <span>${item.name}</span>
+                            <i class="fa-solid fa-location-arrow text-xs text-gray-400"></i>
+                        </div>
+                        <div class="place-desc">${item.desc}</div>
+                        <div class="place-action">查看地圖 <i class="fa-solid fa-chevron-right text-xs"></i></div>
+                    </div>
+                </div>
+            `).join('');
+
+            modal.classList.add('active');
+        }
+
+        window.closeModal = function() {
+            document.getElementById('nearby-modal').classList.remove('active');
+        }
+
+        window.embedMap = function(query) {
+            closeModal();
+            const mapContainer = document.getElementById('map-embed-container');
+            const mapIframe = document.getElementById('map-iframe');
+            const targetName = document.getElementById('map-target-name');
+            
+            mapContainer.classList.remove('hidden');
+            targetName.innerHTML = `<i class="fa-solid fa-map-pin text-red-500"></i> ${query}`;
+            
+            const encodedQuery = encodeURIComponent(query + " 北海道");
+            mapIframe.src = `https://maps.google.com/maps?q=${encodedQuery}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+            
+            // 滾動到地圖
+            mapContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        document.getElementById('close-map-btn').addEventListener('click', () => {
+            const mapContainer = document.getElementById('map-embed-container');
+            const mapIframe = document.getElementById('map-iframe');
+            
+            mapContainer.classList.add('hidden');
+            mapIframe.src = ''; 
+
+            // 歸位邏輯
+            if (lastScrollSpotId) {
+                const element = document.getElementById(lastScrollSpotId);
+                if (element) {
+                    element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    element.querySelector('.spot-content').classList.add('highlight-flash');
+                    setTimeout(() => {
+                        element.querySelector('.spot-content').classList.remove('highlight-flash');
+                    }, 1500);
+                }
+            }
+        });
+
+        // --- 5. 智慧花費帳本 (LocalStorage 版) ---
+        let expenseData = JSON.parse(localStorage.getItem('hokkaido_smart_expenses')) || {};
+
+        function renderExpenseTable() {
+            const container = document.getElementById('daily-expenses-container');
+            let html = '';
+
+            for (let i = 1; i <= 7; i++) {
+                html += `
+                <div class="expense-day-group">
+                    <div class="expense-day-summary" onclick="toggleExpenseDay(${i})">
+                        <span>Day ${i}</span>
+                        <i class="fa-solid fa-chevron-down text-gray-400"></i>
+                    </div>
+                    <div class="expense-day-content" id="expense-content-${i}">
+                        ${dailyFields.map(field => {
+                            const key = `day${i}_${field.id}`;
+                            const val = expenseData[key]?.v || '';
+                            const curr = expenseData[key]?.c || 'JPY';
+                            return `
+                            <div class="expense-row">
+                                <label>
+                                    <span>${field.label}</span>
+                                    <i class="fa-solid ${field.icon}"></i>
+                                </label>
+                                <div class="expense-input-group">
+                                    <input type="number" id="val_${key}" value="${val}" placeholder="0" oninput="saveExpense('${key}')">
+                                    <select id="curr_${key}" onchange="saveExpense('${key}')">
+                                        <option value="JPY" ${curr === 'JPY' ? 'selected' : ''}>JPY</option>
+                                        <option value="TWD" ${curr === 'TWD' ? 'selected' : ''}>TWD</option>
+                                    </select>
+                                </div>
+                                <div class="expense-calc-hint" id="hint_${key}"></div>
+                            </div>`;
+                        }).join('')}
+                    </div>
+                </div>`;
+            }
+            container.innerHTML = html;
+            
+            const fVal = expenseData['flight']?.v || '';
+            const fCurr = expenseData['flight']?.c || 'TWD';
+            document.getElementById('exp-val-flight').value = fVal;
+            document.getElementById('exp-curr-flight').value = fCurr;
+
+            toggleExpenseDay(1);
+            window.updateTotalExpenses();
+        }
+
+        window.toggleExpenseDay = function(day) {
+            const content = document.getElementById(`expense-content-${day}`);
+            content.classList.toggle('open');
+        }
+
+        window.saveExpense = function(key) {
+            const idVal = key === 'flight' ? 'exp-val-flight' : `val_${key}`;
+            const idCurr = key === 'flight' ? 'exp-curr-flight' : `curr_${key}`;
+            
+            const val = document.getElementById(idVal).value;
+            const curr = document.getElementById(idCurr).value;
+            
+            expenseData[key] = { v: val, c: curr };
+            localStorage.setItem('hokkaido_smart_expenses', JSON.stringify(expenseData));
+            
+            window.updateTotalExpenses();
+        }
+
+        window.updateTotalExpenses = function() {
+            let totalTWD = 0;
+
+            const fData = expenseData['flight'] || {v:0, c:'TWD'};
+            const fTwd = fData.c === 'JPY' ? (fData.v * currentRate) : (fData.v * 1);
+            totalTWD += fTwd;
+            
+            const fHint = document.getElementById('exp-conv-flight');
+            if (fData.c === 'JPY' && fData.v > 0) fHint.textContent = `≈ ${Math.round(fTwd).toLocaleString()} TWD`;
+            else fHint.textContent = '';
+
+            for (let i = 1; i <= 7; i++) {
+                dailyFields.forEach(field => {
+                    const key = `day${i}_${field.id}`;
+                    const data = expenseData[key] || {v:0, c:'JPY'};
+                    const val = parseFloat(data.v) || 0;
+                    
+                    let converted = 0;
+                    const hintEl = document.getElementById(`hint_${key}`);
+                    
+                    if (data.c === 'JPY') {
+                        converted = val * currentRate;
+                        if (val > 0 && hintEl) hintEl.textContent = `≈ ${Math.round(converted).toLocaleString()} TWD`;
+                        else if (hintEl) hintEl.textContent = '';
+                    } else {
+                        converted = val;
+                        if (hintEl) hintEl.textContent = '';
+                    }
+                    totalTWD += converted;
+                });
+            }
+
+            document.getElementById('total-expenses').textContent = Math.round(totalTWD).toLocaleString();
+        }
+
+        // 匯出 CSV 功能 (Google Sheets 友善)
+        window.exportToCSV = function() {
+            let csvContent = "\uFEFF"; // BOM for Excel
+            csvContent += "項目,類別,金額(原幣),幣別,約合台幣(參考)\n";
+            
+            // 機票
+            const fData = expenseData['flight'] || {v:0, c:'TWD'};
+            const fTwd = fData.c === 'JPY' ? (fData.v * currentRate) : fData.v;
+            csvContent += `機票,總額,${fData.v},${fData.c},${Math.round(fTwd)}\n`;
+
+            // 每日
+            for (let i = 1; i <= 7; i++) {
+                dailyFields.forEach(field => {
+                    const key = `day${i}_${field.id}`;
+                    const data = expenseData[key] || {v:0, c:'JPY'};
+                    if(data.v > 0) {
+                        const twd = data.c === 'JPY' ? (data.v * currentRate) : data.v;
+                        csvContent += `Day ${i},${field.label},${data.v},${data.c},${Math.round(twd)}\n`;
+                    }
+                });
+            }
+            
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            link.setAttribute("href", url);
+            link.setAttribute("download", "hokkaido_expenses.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // --- 6. 導航 ---
+        window.switchTab = function(tabName, smooth = false) {
+            document.querySelectorAll('.tab-bar button').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === tabName);
+            });
+            document.querySelectorAll('.footer-nav-item').forEach(item => {
+                const isActive = (tabName === 'itinerary' && item.innerHTML.includes('fa-map')) ||
+                               (tabName === 'expenses' && item.innerHTML.includes('fa-calculator')) ||
+                               (tabName === 'payment' && item.innerHTML.includes('fa-yen'));
+                item.classList.toggle('active', isActive);
+            });
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.toggle('hidden', content.id !== tabName);
+                content.classList.toggle('active', content.id === tabName);
+            });
+            if (smooth) {
+                const target = document.getElementById(tabName);
+                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        document.querySelectorAll('.tab-bar button').forEach(btn => {
+            btn.addEventListener('click', (e) => switchTab(e.target.dataset.tab, true));
+        });
+
+        document.getElementById('departureDate').addEventListener('change', renderItinerary);
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchExchangeRate();
+            renderItinerary();
+            renderExpenseTable();
+            switchTab('itinerary');
+        });
+
+    </script>
+</body>
+</html>
